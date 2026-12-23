@@ -29,7 +29,7 @@ If you would like to customize the sample app for your usage, you can replace th
 
 Following the previous instructions will allow you to experience the sample app with your data from the Sendbird application.
 
-**Keep sign-in without a token off.** This is the default (**Settings > Application > Security > Access token permission > Deny login**). The sample signs in with a user ID (an email address) and an access token. With the default sample app ID, you can leave the access token empty. Create test users with an access token in a test application:
+**Keep sign-in without a token off.** This is the default (**Settings > Application > Security > Access token permission > Deny login**). The sample signs in with a user ID and an access token. With the default sample app ID, you can leave the access token empty. Create test users with an access token in a test application:
 
 - **With the dashboard**: open your test application in the [Sendbird Dashboard](https://dashboard.sendbird.com), go to **Users**, create a user, and issue an access token for the user.
 - **With the [Sendbird CLI](https://tools.docs.sendbird.com/readme/quickstart)** 0.7.0 or later: sign in, and then find the ID of your organization and of your test application. The email address of your Sendbird account must be verified. The CLI requires Node.js 22.23.4+ (22.x) or 24.22.1+ (24.x).
@@ -48,9 +48,9 @@ Replace `YOUR_ORG_ID` and `YOUR_APP_ID` in the next command. Make sure that `YOU
 sendbird chat user create --org-id YOUR_ORG_ID --app-id YOUR_APP_ID --user-id USER_ID --nickname NICKNAME --issue-access-token true --secret-output ~/sendbird-test-user.json --yes
 ```
 
-Enter the user ID and the access token on the sign-in screen. The sample keeps the token in memory only, so enter it again after the app restarts.
+Enter the user ID and the access token on the sign-in screen. The sample saves the token on the device and signs in automatically after the app restarts. Signing out deletes it.
 
-**In production, your app must get the token of the signed-in user from your own server**, which issues it with the Platform API. Never put a Platform API token in your app.
+**In production, your app must get the token of the signed-in user from your own server**, which issues it with the Platform API, and get a new one when it expires. Never put a Platform API token in your app.
 
 > **Note**: Before you launch your app, make sure that **Access token permission** is **Deny login**, and [authenticate users with a token](https://sendbird.com/docs/security/documentation/app/user-authentication).
 

@@ -3,6 +3,8 @@ package com.sendbird.desk.android.sample.desk;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.sendbird.android.exception.SendbirdError;
+
 import com.sendbird.android.ConnectionState;
 import com.sendbird.android.SendbirdChat;
 import com.sendbird.android.handler.ConnectHandler;
@@ -11,26 +13,33 @@ import com.sendbird.android.handler.DisconnectHandler;
 import com.sendbird.desk.android.SendBirdDesk;
 import com.sendbird.desk.android.sample.utils.PrefUtils;
 
+import java.util.Arrays;
+import java.util.List;
+
 public class DeskConnectionManager {
 
-    /**
-     * The access token entered on the main screen. It is kept in memory only, so the user enters it
-     * again after the app restarts. In production, your app must get the token of the signed-in user
-     * from your own server, which issues it with the Platform API.
-     */
-    @Nullable
-    private static String sAccessToken;
+    /** The connect errors that retrying cannot fix, so the user must connect again with a valid token. */
+    private static final List<Integer> REFUSED_USER_ERRORS = Arrays.asList(
+            SendbirdError.ERR_USER_DEACTIVATED,
+            SendbirdError.ERR_USER_NOT_EXIST,
+            SendbirdError.ERR_INVALID_TOKEN,
+            SendbirdError.ERR_SESSION_TOKEN_REVOKED
+    );
 
     public static void login(final @NonNull String userId, final @Nullable String accessToken, final @Nullable ConnectHandler handler) {
         SendbirdChat.connect(userId, accessToken, (user, e) -> {
             if (e != null) {
+                if (REFUSED_USER_ERRORS.contains(e.getCode())) {
+                    forgetUser();
+                }
                 if (handler != null) {
                     handler.onConnected(user, e);
                 }
                 return;
             }
 
-            sAccessToken = accessToken;
+            PrefUtils.setUserId(userId);
+            PrefUtils.setAccessToken(accessToken);
             SendBirdDesk.authenticate(userId, accessToken, e1 -> {
                 if (handler != null) {
                     handler.onConnected(user, e1);
@@ -48,9 +57,14 @@ public class DeskConnectionManager {
         }
     }
 
+    private static void forgetUser() {
+        PrefUtils.setUserId(null);
+        PrefUtils.setAccessToken(null);
+    }
+
     private static void disconnect(final @Nullable DisconnectHandler handler) {
         SendbirdChat.disconnect(() -> {
-            sAccessToken = null;
+            forgetUser();
             if (handler != null) {
                 handler.onDisconnected();
             }
@@ -91,7 +105,7 @@ public class DeskConnectionManager {
             }
         } else if (SendbirdChat.getConnectionState() == ConnectionState.CLOSED) { // push notification or system kill
             final String userId = PrefUtils.getUserId();
-            final String accessToken = sAccessToken;
+            final String accessToken = PrefUtils.getAccessToken();
             SendbirdChat.connect(userId, accessToken, (user, e) -> {
                 if (e != null) {
                     return;

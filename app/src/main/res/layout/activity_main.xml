@@ -59,8 +59,8 @@
                         android:id="@+id/etxt_user_id"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Email"
-                        android:inputType="textEmailAddress"
+                        android:hint="User ID"
+                        android:inputType="text"
                         android:singleLine="true"
                         android:textSize="15sp"
                         android:textColorHint="#c5c5c5"/>

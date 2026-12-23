@@ -9,6 +9,7 @@ public class PrefUtils {
     private static final String PUSH_NOTIFICATION_PREF = "PUSH_NOTIFICATION_PREF";
     private static final String PUSH_DEVICE_TOKEN_PREF = "PUSH_DEVICE_TOKEN_PREF";
     private static final String USER_ID_PREF = "USER_ID_PREF";
+    private static final String ACCESS_TOKEN_PREF = "ACCESS_TOKEN_PREF";
 
     private static Context mContext;
 
@@ -57,5 +58,21 @@ public class PrefUtils {
     public static String getUserId() {
         SharedPreferences pref = mContext.getSharedPreferences(PREF_KEY, Context.MODE_PRIVATE);
         return pref.getString(USER_ID_PREF, null);
+    }
+
+    /**
+     * The access token entered on the main screen. The sample saves it to sign in again after the app restarts,
+     * because it has no server. In production, your app must get the token of the signed-in user from your own
+     * server, which issues it with the Platform API, and get a new one when it expires.
+     */
+    public static void setAccessToken(String accessToken) {
+        SharedPreferences.Editor editor = mContext.getSharedPreferences(PREF_KEY, Context.MODE_PRIVATE).edit();
+        editor.putString(ACCESS_TOKEN_PREF, accessToken);
+        editor.apply();
+    }
+
+    public static String getAccessToken() {
+        SharedPreferences pref = mContext.getSharedPreferences(PREF_KEY, Context.MODE_PRIVATE);
+        return pref.getString(ACCESS_TOKEN_PREF, null);
     }
 }
