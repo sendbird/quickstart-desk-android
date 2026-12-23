@@ -18,8 +18,8 @@ This section shows you the prerequisites you need for testing Sendbird Desk for 
 
 ### Requirements
 
-- Android 4.0 or higher
-- [Chat SDK for Android](https://github.com/sendbird/SendBird-SDK-Android/tree/master/com/sendbird/sdk/sendbird-android-sdk) 3.0.55 or higher
+- Android 5.0 (API level 21) or higher
+- Use the Desk SDK dependency declared in [app/build.gradle](app/build.gradle).
 
 ### Try the sample app using your data 
 
@@ -42,49 +42,47 @@ sendbird org list
 sendbird app list
 ```
 
-Replace `YOUR_ORG_ID` and `YOUR_APP_ID` in the next command. Use a new output filename each time. Make sure that `YOUR_APP_ID` is the ID of a test application, not a production application. The command saves the response, which contains the `access_token` of the new user, to a file. Delete the file when you no longer need it:
+Replace `YOUR_ORG_ID` and `YOUR_APP_ID`. Run this command only if `sample-alice` does not exist. For an existing user, use the saved token or issue a new one in the dashboard. Use a new output filename each time. Make sure that `YOUR_APP_ID` is the ID of a test application, not a production application. The command saves the response, which contains the `access_token` of the new user, to a file. Delete the file when you no longer need it:
 
 ```bash
-sendbird chat user create --org-id YOUR_ORG_ID --app-id YOUR_APP_ID --user-id USER_ID --nickname NICKNAME --issue-access-token true --secret-output ~/sendbird-test-user.json --yes
+sendbird chat user create --org-id YOUR_ORG_ID --app-id YOUR_APP_ID --user-id sample-alice --nickname Alice --issue-access-token true --secret-output ~/sendbird-test-user.json --yes
 ```
 
 Enter **User ID** (for example, `sample-alice`), **Access Token**, and **User Name** (for example, `Alice`). The user ID can be a non-email ID. Tap **Connect**. After both Chat and Desk authenticate, the sample saves the token for automatic sign-in. Tap **Disconnect** to clear it.
 
-**In production, your app must get the token of the signed-in user from your own server**, which issues it with the Platform API, and get a new one when it expires. Never put a Platform API token in your app.
+The sample stores the access token in app-private preferences for convenience. **In production, obtain user tokens from your server**, which issues them through the Platform API. Follow your app’s secure storage policy and renew expired tokens through your server. Never embed a Platform API token in the app.
 
 > **Note**: Before you launch your app, make sure that **Access token permission** is **Deny login**, and [authenticate users with a token](https://sendbird.com/docs/security/documentation/app/user-authentication).
 
 <br />
 
-## Getting started
+### Troubleshooting
 
-This section explains how to install Desk SDK for Android before testing the sample app. If you're familiar with using external libraries or SDKs in your projects, installing the Desk SDK will be an easy and straightforward process. 
+- **Sign-in fails.** Check that the user belongs to the application you selected. Copy only the value of `access_token` from that user’s file, without the quotes. If the token was revoked, enter a new one.
+- **The CLI cannot save the token.** Choose a new file path for `--secret-output` in a private directory outside the repository. If the user already exists, use the saved token or issue a new one in the dashboard.
+- **Desk is unavailable.** Confirm that Desk is enabled for the same test application in the Sendbird Dashboard.
 
-### Install Desk SDK for Android
+## Install the Desk SDK in your own project
 
-Installing the Chat SDK is simple if you're familiar with using external libraries or SDKs. First, add the following code to your **root** `build.gradle` file:
+The sample already includes the required Gradle configuration. To use the same setup in your own project, add the Sendbird repository to the existing `dependencyResolutionManagement` block in [settings.gradle](settings.gradle).
 
 ```gradle
-allprojects {
+dependencyResolutionManagement {
     repositories {
-        ...
+        google()
+        mavenCentral()
         maven { url "https://repo.sendbird.com/public/maven" }
     }
 }
 ```
 
-> **Note**: Make sure the above code block isn't added to your module `bundle.gradle` file.
-
-Then, add the dependency to the project's top-level `build.gradle` file.
+Add the Desk dependency to the app module’s [build.gradle](app/build.gradle), then sync Gradle.
 
 ```gradle
 dependencies {
-    implementation 'com.sendbird.sdk:sendbird-chat:4.14.0'
     implementation 'com.sendbird.sdk:sendbird-desk-android-sdk:1.1.7'
 }
 ```
-
-> **Note**: Desk SDK versions `1.0.12` or lower can be downloaded from JCenter until February 1, 2022. SDK versions higher than `1.0.12` will be available on Sendbird's remote repository.
 
 ## For further reference
 
