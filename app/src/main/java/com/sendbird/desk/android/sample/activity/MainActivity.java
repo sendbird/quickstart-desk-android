@@ -51,6 +51,7 @@ public class MainActivity extends AppCompatActivity {
     private String mUserName;
 
     private EditText mEditTextEmail;
+    private EditText mEditTextAccessToken;
     private EditText mEditTextUserName;
 
     private Button mBtnConnect;
@@ -90,6 +91,8 @@ public class MainActivity extends AppCompatActivity {
                 mUserId = s.toString();
             }
         });
+
+        mEditTextAccessToken = findViewById(R.id.etxt_access_token);
 
         mEditTextUserName = ((EditText) findViewById(R.id.etxt_user_name));
         mEditTextUserName.setText(mUserName);
@@ -196,6 +199,7 @@ public class MainActivity extends AppCompatActivity {
         switch (state) {
             case DISCONNECTED:
                 mEditTextEmail.setEnabled(true);
+                mEditTextAccessToken.setEnabled(true);
                 mEditTextUserName.setEnabled(true);
                 mBtnConnect.setText("Connect");
                 mBtnConnect.setEnabled(true);
@@ -212,6 +216,7 @@ public class MainActivity extends AppCompatActivity {
 
             case CONNECTED:
                 mEditTextEmail.setEnabled(false);
+                mEditTextAccessToken.setEnabled(false);
                 mEditTextUserName.setEnabled(false);
                 mBtnConnect.setText("Disconnect");
                 mBtnConnect.setEnabled(true);
@@ -237,8 +242,9 @@ public class MainActivity extends AppCompatActivity {
         setState(State.CONNECTING);
 
         final String userId = mUserId;
+        final String accessToken = mEditTextAccessToken.getText().toString().trim();
 
-        DeskConnectionManager.login(userId, (user, e) -> {
+        DeskConnectionManager.login(userId, accessToken.isEmpty() ? null : accessToken, (user, e) -> {
             if (e != null) {
                 setState(State.DISCONNECTED);
                 Toast.makeText(getApplicationContext(), e.getCode() + ": " + e.getMessage(), Toast.LENGTH_SHORT).show();

@@ -13,8 +13,16 @@ import com.sendbird.desk.android.sample.utils.PrefUtils;
 
 public class DeskConnectionManager {
 
-    public static void login(final @NonNull String userId, final @Nullable ConnectHandler handler) {
-        SendbirdChat.connect(userId, (user, e) -> {
+    /**
+     * The access token entered on the main screen. It is kept in memory only, so the user enters it
+     * again after the app restarts. In production, your app must get the token of the signed-in user
+     * from your own server, which issues it with the Platform API.
+     */
+    @Nullable
+    private static String sAccessToken;
+
+    public static void login(final @NonNull String userId, final @Nullable String accessToken, final @Nullable ConnectHandler handler) {
+        SendbirdChat.connect(userId, accessToken, (user, e) -> {
             if (e != null) {
                 if (handler != null) {
                     handler.onConnected(user, e);
@@ -22,7 +30,8 @@ public class DeskConnectionManager {
                 return;
             }
 
-            SendBirdDesk.authenticate(userId, null, e1 -> {
+            sAccessToken = accessToken;
+            SendBirdDesk.authenticate(userId, accessToken, e1 -> {
                 if (handler != null) {
                     handler.onConnected(user, e1);
                 }
@@ -41,6 +50,7 @@ public class DeskConnectionManager {
 
     private static void disconnect(final @Nullable DisconnectHandler handler) {
         SendbirdChat.disconnect(() -> {
+            sAccessToken = null;
             if (handler != null) {
                 handler.onDisconnected();
             }
@@ -81,12 +91,13 @@ public class DeskConnectionManager {
             }
         } else if (SendbirdChat.getConnectionState() == ConnectionState.CLOSED) { // push notification or system kill
             final String userId = PrefUtils.getUserId();
-            SendbirdChat.connect(userId, (user, e) -> {
+            final String accessToken = sAccessToken;
+            SendbirdChat.connect(userId, accessToken, (user, e) -> {
                 if (e != null) {
                     return;
                 }
 
-                SendBirdDesk.authenticate(userId, null, e1 -> {
+                SendBirdDesk.authenticate(userId, accessToken, e1 -> {
                     if (e1 != null) {
                         return;
                     }
