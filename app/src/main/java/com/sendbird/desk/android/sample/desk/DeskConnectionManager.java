@@ -26,7 +26,15 @@ public class DeskConnectionManager {
             SendbirdError.ERR_SESSION_TOKEN_REVOKED
     );
 
+    // Chat can be open while Desk is still authenticating.
+    private static boolean deskAuthenticated;
+
+    public static boolean isConnected() {
+        return deskAuthenticated && SendbirdChat.getConnectionState() == ConnectionState.OPEN;
+    }
+
     public static void login(final @NonNull String userId, final @Nullable String accessToken, final @Nullable ConnectHandler handler) {
+        deskAuthenticated = false;
         SendbirdChat.connect(userId, accessToken, (user, e) -> {
             if (e != null) {
                 if (REFUSED_USER_ERRORS.contains(e.getCode())) {
@@ -38,20 +46,30 @@ public class DeskConnectionManager {
                 return;
             }
 
-            PrefUtils.setUserId(userId);
-            PrefUtils.setAccessToken(accessToken);
-            SendBirdDesk.authenticate(userId, accessToken, e1 -> {
+            SendBirdDesk.authenticate(userId, accessToken, deskError -> {
+                if (deskError != null) {
+                    disconnect(() -> {
+                        if (handler != null) {
+                            handler.onConnected(null, deskError);
+                        }
+                    });
+                    return;
+                }
+                PrefUtils.setUserId(userId);
+                PrefUtils.setAccessToken(accessToken);
+                deskAuthenticated = true;
                 if (handler != null) {
-                    handler.onConnected(user, e1);
+                    handler.onConnected(user, null);
                 }
             });
         });
     }
 
     public static void logout(final @Nullable DisconnectHandler handler) {
+        deskAuthenticated = false;
         String token = PrefUtils.getPushToken();
         if (token == null) {
-           disconnect(handler);
+            disconnect(handler);
         } else {
             SendbirdChat.unregisterPushToken(token, e -> disconnect(handler));
         }
@@ -63,8 +81,9 @@ public class DeskConnectionManager {
     }
 
     private static void disconnect(final @Nullable DisconnectHandler handler) {
+        deskAuthenticated = false;
+        forgetUser();
         SendbirdChat.disconnect(() -> {
-            forgetUser();
             if (handler != null) {
                 handler.onDisconnected();
             }
@@ -89,7 +108,7 @@ public class DeskConnectionManager {
 
             @Override
             public void onReconnectSucceeded() {
-                if (handler != null) {
+                if (isConnected() && handler != null) {
                     handler.onConnected(true);
                 }
             }
@@ -99,27 +118,17 @@ public class DeskConnectionManager {
             }
         });
 
-        if (SendbirdChat.getConnectionState() == ConnectionState.OPEN) {
+        if (isConnected()) {
             if (handler != null) {
                 handler.onConnected(false);
             }
         } else if (SendbirdChat.getConnectionState() == ConnectionState.CLOSED) { // push notification or system kill
             final String userId = PrefUtils.getUserId();
-            final String accessToken = PrefUtils.getAccessToken();
-            SendbirdChat.connect(userId, accessToken, (user, e) -> {
-                if (e != null) {
-                    return;
+            if (userId == null) return;
+            login(userId, PrefUtils.getAccessToken(), (user, e) -> {
+                if (e == null && handler != null) {
+                    handler.onConnected(false);
                 }
-
-                SendBirdDesk.authenticate(userId, accessToken, e1 -> {
-                    if (e1 != null) {
-                        return;
-                    }
-
-                    if (handler != null) {
-                        handler.onConnected(false);
-                    }
-                });
             });
         }
     }

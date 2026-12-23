@@ -23,7 +23,7 @@ This section shows you the prerequisites you need for testing Sendbird Desk for 
 
 ### Try the sample app using your data 
 
-If you would like to customize the sample app for your usage, you can replace the default sample app ID with your ID - which you can obtain by [creating your Sendbird application from the dashboard](https://sendbird.com/docs/chat/sdk/v4/android/getting-started/send-first-message#2-before-you-start).
+To use your own application, replace `APP_ID` in [MyApplication.java](app/src/main/java/com/sendbird/desk/android/sample/app/MyApplication.java) with your test application ID and rebuild the sample.
 
 > Note: After creating the Sendbird application, please be sure to contact [sales](https://get.sendbird.com/talk-to-sales.html) to enable the **Desk** menu onto the dashboard. Currently, Sendbird Desk is available only for **free-trial** or **Enterprise** plans.
 
@@ -42,13 +42,13 @@ sendbird org list
 sendbird app list
 ```
 
-Replace `YOUR_ORG_ID` and `YOUR_APP_ID` in the next command. Make sure that `YOUR_APP_ID` is the ID of a test application, not a production application. The command saves the response, which contains the `access_token` of the new user, to a file. Delete the file when you no longer need it:
+Replace `YOUR_ORG_ID` and `YOUR_APP_ID` in the next command. Use a new output filename each time. Make sure that `YOUR_APP_ID` is the ID of a test application, not a production application. The command saves the response, which contains the `access_token` of the new user, to a file. Delete the file when you no longer need it:
 
 ```bash
 sendbird chat user create --org-id YOUR_ORG_ID --app-id YOUR_APP_ID --user-id USER_ID --nickname NICKNAME --issue-access-token true --secret-output ~/sendbird-test-user.json --yes
 ```
 
-Enter the user ID and the access token on the sign-in screen. The sample saves the token on the device and signs in automatically after the app restarts. Signing out deletes it.
+Enter **User ID** (for example, `sample-alice`), **Access Token**, and **User Name** (for example, `Alice`). The user ID can be a non-email ID. Tap **Connect**. After both Chat and Desk authenticate, the sample saves the token for automatic sign-in. Tap **Disconnect** to clear it.
 
 **In production, your app must get the token of the signed-in user from your own server**, which issues it with the Platform API, and get a new one when it expires. Never put a Platform API token in your app.
 

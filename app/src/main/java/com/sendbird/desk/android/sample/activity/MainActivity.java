@@ -62,6 +62,7 @@ public class MainActivity extends AppCompatActivity {
     private SharedPreferences mPref;
 
     private boolean mAutoConnectTried;
+    private boolean mSigningIn;
 
     private final ActivityResultLauncher<String> requestPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {});
     private final ActivityResultLauncher<Intent> appSettingLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {});
@@ -152,7 +153,9 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
 
-        if (SendbirdChat.getConnectionState() == ConnectionState.OPEN) {
+        if (mSigningIn) {
+            setState(State.CONNECTING);
+        } else if (DeskConnectionManager.isConnected()) {
             setState(State.CONNECTED);
             getOpenTicketCount();
         } else if (SendbirdChat.getConnectionState() == ConnectionState.CLOSED && !mAutoConnectTried && isUserSaved()) {
@@ -180,8 +183,10 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onReconnectSucceeded() {
-                setState(State.CONNECTED);
-                getOpenTicketCount();
+                if (DeskConnectionManager.isConnected()) {
+                    setState(State.CONNECTED);
+                    getOpenTicketCount();
+                }
             }
 
             @Override
@@ -215,6 +220,10 @@ public class MainActivity extends AppCompatActivity {
                 break;
 
             case CONNECTING:
+                mEditTextUserId.setEnabled(false);
+                mEditTextAccessToken.setEnabled(false);
+                mEditTextUserName.setEnabled(false);
+                mBtnShowInbox.setEnabled(false);
                 mBtnConnect.setText("Connecting...");
                 mBtnConnect.setEnabled(false);
                 mProgressBar.setVisibility(View.VISIBLE);
@@ -250,11 +259,13 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
+        mSigningIn = true;
         setState(State.CONNECTING);
 
         final String userId = mUserId;
 
         DeskConnectionManager.login(userId, accessToken, (user, e) -> {
+            mSigningIn = false;
             if (e != null) {
                 setState(State.DISCONNECTED);
                 Toast.makeText(getApplicationContext(), e.getCode() + ": " + e.getMessage(), Toast.LENGTH_SHORT).show();
@@ -284,6 +295,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void disconnect() {
+        mEditTextAccessToken.setText("");
         DeskConnectionManager.logout(() -> setState(State.DISCONNECTED));
     }
 
