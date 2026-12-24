@@ -22,6 +22,7 @@ public class DeskConnectionManager {
     private static final List<Integer> REFUSED_USER_ERRORS = Arrays.asList(
             SendbirdError.ERR_USER_DEACTIVATED,
             SendbirdError.ERR_USER_NOT_EXIST,
+            SendbirdError.ERR_TOKEN_EXPIRED,
             SendbirdError.ERR_INVALID_TOKEN,
             SendbirdError.ERR_SESSION_TOKEN_REVOKED
     );
@@ -48,6 +49,9 @@ public class DeskConnectionManager {
 
             SendBirdDesk.authenticate(userId, accessToken, deskError -> {
                 if (deskError != null) {
+                    if (REFUSED_USER_ERRORS.contains(deskError.getCode())) {
+                        forgetUser();
+                    }
                     disconnect(() -> {
                         if (handler != null) {
                             handler.onConnected(null, deskError);
@@ -67,6 +71,7 @@ public class DeskConnectionManager {
 
     public static void logout(final @Nullable DisconnectHandler handler) {
         deskAuthenticated = false;
+        forgetUser();
         String token = PrefUtils.getPushToken();
         if (token == null) {
             disconnect(handler);
@@ -82,7 +87,6 @@ public class DeskConnectionManager {
 
     private static void disconnect(final @Nullable DisconnectHandler handler) {
         deskAuthenticated = false;
-        forgetUser();
         SendbirdChat.disconnect(() -> {
             if (handler != null) {
                 handler.onDisconnected();

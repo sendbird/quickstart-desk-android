@@ -186,6 +186,9 @@ public class MainActivity extends AppCompatActivity {
                 if (DeskConnectionManager.isConnected()) {
                     setState(State.CONNECTED);
                     getOpenTicketCount();
+                } else if (!mSigningIn) {
+                    // Chat reconnected after a failed login. Desk still needs a new sign-in.
+                    setState(State.DISCONNECTED);
                 }
             }
 
