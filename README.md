@@ -18,26 +18,20 @@ This section shows you the prerequisites you need for testing Sendbird Desk for 
 
 ### Requirements
 
-- Android 4.0 or higher
-- [Chat SDK for Android](https://github.com/sendbird/SendBird-SDK-Android/tree/master/com/sendbird/sdk/sendbird-android-sdk) 3.0.55 or higher
+- Android 5.0 (API level 21) or higher
+- Use the Desk SDK dependency declared in [app/build.gradle](app/build.gradle).
 
 ### Try the sample app using your data 
 
-If you would like to customize the sample app for your usage, you can replace the default sample app ID with your ID - which you can obtain by [creating your Sendbird application from the dashboard](https://sendbird.com/docs/chat/sdk/v4/android/getting-started/send-first-message#2-before-you-start).
+To use your own application, replace `APP_ID` in [MyApplication.java](app/src/main/java/com/sendbird/desk/android/sample/app/MyApplication.java) with your test application ID and rebuild the sample.
 
 > Note: After creating the Sendbird application, please be sure to contact [sales](https://get.sendbird.com/talk-to-sales.html) to enable the **Desk** menu onto the dashboard. Currently, Sendbird Desk is available only for **free-trial** or **Enterprise** plans.
 
 Following the previous instructions will allow you to experience the sample app with your data from the Sendbird application.
 
-**This setting is off by default. Turn it on only to run this sample.** The sample app signs in with a user ID only. A user that has been issued an access or session token always needs the token, so sign in with a user ID that has none.
+**Keep sign-in without a token off.** This is the default (**Settings > Application > Security > Access token permission > Deny login**). The sample signs in with a user ID and an access token. With the default sample app ID, you can leave the access token empty. Create test users with an access token in a test application:
 
-| Setting | Default | For this sample |
-|---|---|---|
-| Sign in without a token | Off (**Deny login**) | On (**Read & Write**) |
-
-Use a test application only. Never turn this on in a production application.
-
-- **With the dashboard**: go to **Settings > Application > Security** of your test application in the [Sendbird Dashboard](https://dashboard.sendbird.com), set **Access token permission** to **Read & Write**, and save.
+- **With the dashboard**: open your test application in the [Sendbird Dashboard](https://dashboard.sendbird.com), go to **Users**, create a user, and issue an access token for the user.
 - **With the [Sendbird CLI](https://tools.docs.sendbird.com/readme/quickstart)** 0.7.0 or later: sign in, and then find the ID of your organization and of your test application. The email address of your Sendbird account must be verified. The CLI requires Node.js 22.23.4+ (22.x) or 24.22.1+ (24.x).
 
 ```bash
@@ -48,52 +42,47 @@ sendbird org list
 sendbird app list
 ```
 
-Replace `YOUR_ORG_ID` and `YOUR_APP_ID` in the next commands. Make sure that `YOUR_APP_ID` is the ID of a test application, not a production application:
+Replace `YOUR_ORG_ID` and `YOUR_APP_ID`. Run this command only if `sample-alice` does not exist. For an existing user, use the saved token or issue a new one in the dashboard. Use a new output filename each time. Make sure that `YOUR_APP_ID` is the ID of a test application, not a production application. The command saves the response, which contains the `access_token` of the new user, to a file. Delete the file when you no longer need it:
 
 ```bash
-# Allow sign-in without a token (0: allow, 1: read only, 2: deny, the default)
-sendbird app auth-policy set --org-id YOUR_ORG_ID --app-id YOUR_APP_ID --guest-user-policy 0 --yes
+sendbird chat user create --org-id YOUR_ORG_ID --app-id YOUR_APP_ID --user-id sample-alice --nickname Alice --issue-access-token true --secret-output ~/sendbird-test-user.json --yes
 ```
 
-When you finish testing, turn it off again on the same dashboard page or with the CLI:
+Enter **User ID** (for example, `sample-alice`), **Access Token**, and **User Name** (for example, `Alice`). The user ID can be a non-email ID. Tap **Connect**. After both Chat and Desk authenticate, the sample saves the token for automatic sign-in. Tap **Disconnect** to clear it.
 
-```bash
-sendbird app auth-policy set --org-id YOUR_ORG_ID --app-id YOUR_APP_ID --guest-user-policy 2 --yes
-```
+The sample stores the access token in app-private preferences for convenience. **In production, obtain user tokens from your server**, which issues them through the Platform API. Follow your app’s secure storage policy and renew expired tokens through your server. Never embed a Platform API token in the app.
 
-> **Note**: This setting is for testing only. Before you launch your app, set **Access token permission** to **Deny login** and [authenticate users with a token](https://sendbird.com/docs/security/documentation/app/user-authentication).
+> **Note**: Before you launch your app, make sure that **Access token permission** is **Deny login**, and [authenticate users with a token](https://sendbird.com/docs/security/documentation/app/user-authentication).
 
 <br />
 
-## Getting started
+### Troubleshooting
 
-This section explains how to install Desk SDK for Android before testing the sample app. If you're familiar with using external libraries or SDKs in your projects, installing the Desk SDK will be an easy and straightforward process. 
+- **Sign-in fails.** Check that the user belongs to the application you selected. Copy only the value of `access_token` from that user’s file, without the quotes. If the token was revoked, enter a new one.
+- **The CLI cannot save the token.** Choose a new file path for `--secret-output` in a private directory outside the repository. If the user already exists, use the saved token or issue a new one in the dashboard.
+- **Desk is unavailable.** Confirm that Desk is enabled for the same test application in the Sendbird Dashboard.
 
-### Install Desk SDK for Android
+## Install the Desk SDK in your own project
 
-Installing the Chat SDK is simple if you're familiar with using external libraries or SDKs. First, add the following code to your **root** `build.gradle` file:
+The sample already includes the required Gradle configuration. To use the same setup in your own project, add the Sendbird repository to the existing `dependencyResolutionManagement` block in [settings.gradle](settings.gradle).
 
 ```gradle
-allprojects {
+dependencyResolutionManagement {
     repositories {
-        ...
+        google()
+        mavenCentral()
         maven { url "https://repo.sendbird.com/public/maven" }
     }
 }
 ```
 
-> **Note**: Make sure the above code block isn't added to your module `bundle.gradle` file.
-
-Then, add the dependency to the project's top-level `build.gradle` file.
+Add the Desk dependency to the app module’s [build.gradle](app/build.gradle), then sync Gradle.
 
 ```gradle
 dependencies {
-    implementation 'com.sendbird.sdk:sendbird-chat:4.14.0'
     implementation 'com.sendbird.sdk:sendbird-desk-android-sdk:1.1.7'
 }
 ```
-
-> **Note**: Desk SDK versions `1.0.12` or lower can be downloaded from JCenter until February 1, 2022. SDK versions higher than `1.0.12` will be available on Sendbird's remote repository.
 
 ## For further reference
 

@@ -59,8 +59,27 @@
                         android:id="@+id/etxt_user_id"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Email"
-                        android:inputType="textEmailAddress"
+                        android:hint="User ID"
+                        android:inputType="text"
+                        android:singleLine="true"
+                        android:textSize="15sp"
+                        android:textColorHint="#c5c5c5"/>
+
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="30dp">
+
+                    <EditText
+                        android:id="@+id/etxt_access_token"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Access Token"
+                        android:importantForAutofill="no"
+                        android:inputType="textPassword"
+                        android:saveEnabled="false"
                         android:singleLine="true"
                         android:textSize="15sp"
                         android:textColorHint="#c5c5c5"/>

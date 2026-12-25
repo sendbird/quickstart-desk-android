@@ -50,7 +50,8 @@ public class MainActivity extends AppCompatActivity {
     private String mUserId;
     private String mUserName;
 
-    private EditText mEditTextEmail;
+    private EditText mEditTextUserId;
+    private EditText mEditTextAccessToken;
     private EditText mEditTextUserName;
 
     private Button mBtnConnect;
@@ -59,6 +60,9 @@ public class MainActivity extends AppCompatActivity {
     private ProgressBar mProgressBar;
 
     private SharedPreferences mPref;
+
+    private boolean mAutoConnectTried;
+    private boolean mSigningIn;
 
     private final ActivityResultLauncher<String> requestPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {});
     private final ActivityResultLauncher<Intent> appSettingLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {});
@@ -74,9 +78,9 @@ public class MainActivity extends AppCompatActivity {
         mUserId = mPref.getString("user_id", "");
         mUserName = mPref.getString("user_name", "");
 
-        mEditTextEmail = ((EditText) findViewById(R.id.etxt_user_id));
-        mEditTextEmail.setText(mUserId);
-        mEditTextEmail.addTextChangedListener(new TextWatcher() {
+        mEditTextUserId = ((EditText) findViewById(R.id.etxt_user_id));
+        mEditTextUserId.setText(mUserId);
+        mEditTextUserId.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
             }
@@ -90,6 +94,8 @@ public class MainActivity extends AppCompatActivity {
                 mUserId = s.toString();
             }
         });
+
+        mEditTextAccessToken = findViewById(R.id.etxt_access_token);
 
         mEditTextUserName = ((EditText) findViewById(R.id.etxt_user_name));
         mEditTextUserName.setText(mUserName);
@@ -116,7 +122,8 @@ public class MainActivity extends AppCompatActivity {
                 editor.putString("user_name", mUserName);
                 editor.commit();
 
-                connect();
+                final String accessToken = mEditTextAccessToken.getText().toString().trim();
+                connect(accessToken.isEmpty() ? null : accessToken);
             } else {
                 disconnect();
             }
@@ -146,9 +153,14 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
 
-        if (SendbirdChat.getConnectionState() == ConnectionState.OPEN) {
+        if (mSigningIn) {
+            setState(State.CONNECTING);
+        } else if (DeskConnectionManager.isConnected()) {
             setState(State.CONNECTED);
             getOpenTicketCount();
+        } else if (SendbirdChat.getConnectionState() == ConnectionState.CLOSED && !mAutoConnectTried && isUserSaved()) {
+            mAutoConnectTried = true;
+            connect(PrefUtils.getAccessToken());
         } else {
             setState(State.DISCONNECTED);
         }
@@ -171,8 +183,13 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onReconnectSucceeded() {
-                setState(State.CONNECTED);
-                getOpenTicketCount();
+                if (DeskConnectionManager.isConnected()) {
+                    setState(State.CONNECTED);
+                    getOpenTicketCount();
+                } else if (!mSigningIn) {
+                    // Chat reconnected after a failed login. Desk still needs a new sign-in.
+                    setState(State.DISCONNECTED);
+                }
             }
 
             @Override
@@ -195,7 +212,8 @@ public class MainActivity extends AppCompatActivity {
     private void setState(State state) {
         switch (state) {
             case DISCONNECTED:
-                mEditTextEmail.setEnabled(true);
+                mEditTextUserId.setEnabled(true);
+                mEditTextAccessToken.setEnabled(true);
                 mEditTextUserName.setEnabled(true);
                 mBtnConnect.setText("Connect");
                 mBtnConnect.setEnabled(true);
@@ -205,13 +223,18 @@ public class MainActivity extends AppCompatActivity {
                 break;
 
             case CONNECTING:
+                mEditTextUserId.setEnabled(false);
+                mEditTextAccessToken.setEnabled(false);
+                mEditTextUserName.setEnabled(false);
+                mBtnShowInbox.setEnabled(false);
                 mBtnConnect.setText("Connecting...");
                 mBtnConnect.setEnabled(false);
                 mProgressBar.setVisibility(View.VISIBLE);
                 break;
 
             case CONNECTED:
-                mEditTextEmail.setEnabled(false);
+                mEditTextUserId.setEnabled(false);
+                mEditTextAccessToken.setEnabled(false);
                 mEditTextUserName.setEnabled(false);
                 mBtnConnect.setText("Disconnect");
                 mBtnConnect.setEnabled(true);
@@ -221,11 +244,16 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void connect() {
+    /** Whether the user in the user ID field is the one that the last successful connection saved. */
+    private boolean isUserSaved() {
+        return mUserId != null && mUserId.equals(PrefUtils.getUserId());
+    }
+
+    private void connect(@Nullable String accessToken) {
         SoftInputUtils.hideSoftKeyboard(mBtnConnect);
 
-        if (mUserId == null || mUserId.replace(" ", "").length() == 0 || !isValidEmail(mUserId.replace(" ", ""))) {
-            Toast.makeText(getApplicationContext(), "Please set valid email.", Toast.LENGTH_LONG).show();
+        if (mUserId == null || mUserId.replace(" ", "").length() == 0) {
+            Toast.makeText(getApplicationContext(), "Please set a user ID.", Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -234,11 +262,13 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
+        mSigningIn = true;
         setState(State.CONNECTING);
 
         final String userId = mUserId;
 
-        DeskConnectionManager.login(userId, (user, e) -> {
+        DeskConnectionManager.login(userId, accessToken, (user, e) -> {
+            mSigningIn = false;
             if (e != null) {
                 setState(State.DISCONNECTED);
                 Toast.makeText(getApplicationContext(), e.getCode() + ": " + e.getMessage(), Toast.LENGTH_SHORT).show();
@@ -255,7 +285,6 @@ public class MainActivity extends AppCompatActivity {
                     return;
                 }
 
-                PrefUtils.setUserId(mUserId);
                 getOpenTicketCount();
                 FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
                     if (!task.isSuccessful()) {
@@ -269,6 +298,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void disconnect() {
+        mEditTextAccessToken.setText("");
         DeskConnectionManager.logout(() -> setState(State.DISCONNECTED));
     }
 
@@ -287,10 +317,6 @@ public class MainActivity extends AppCompatActivity {
 
             mBtnShowInbox.setText("Inbox (" + count + ")");
         });
-    }
-
-    private boolean isValidEmail(CharSequence email) {
-        return email != null && email.length() > 0 && android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches();
     }
 
     private void showPermissionRationalePopup() {
